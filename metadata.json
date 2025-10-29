@@ -1,0 +1,5 @@
+{
+  "name": "Copy of News Audio Summarizer",
+  "description": "An application that takes news articles, summarizes them using Google Search grounding for accuracy, and converts the summary into playable audio using Text-to-Speech.",
+  "requestFramePermissions": []
+}
