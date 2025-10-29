@@ -3,7 +3,7 @@ import { generateSummary, generateSpeech } from './services/geminiService';
 import type { GroundingChunk } from './types';
 import { AudioPlayer } from './components/AudioPlayer';
 import { Spinner } from './components/Spinner';
-import { SourceLinkIcon, DownloadIcon } from './components/IconComponents';
+import { SourceLinkIcon, DownloadIcon, CopyIcon, CheckIcon } from './components/IconComponents';
 import { createWavBlobFromBase64 } from './utils/audio';
 
 type Status = 'idle' | 'summarizing' | 'speaking' | 'success' | 'error';
@@ -15,6 +15,7 @@ export default function App(): React.ReactElement {
   const [sources, setSources] = useState<GroundingChunk[]>([]);
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [isCopied, setIsCopied] = useState<boolean>(false);
 
   const handleSubmit = useCallback(async () => {
     if (!articleText.trim()) {
@@ -65,6 +66,16 @@ export default function App(): React.ReactElement {
       // Don't set a global error, just log it.
     }
   }, [audioData]);
+
+  const handleCopy = useCallback(() => {
+    if (!summary || isCopied) return;
+    navigator.clipboard.writeText(summary).then(() => {
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    }).catch(err => {
+      console.error('Failed to copy summary to clipboard:', err);
+    });
+  }, [summary, isCopied]);
 
   const getStatusMessage = (): string => {
     switch (status) {
@@ -136,17 +147,29 @@ export default function App(): React.ReactElement {
             
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               {audioData && <AudioPlayer audioData={audioData} />}
-              {audioData && (
-                  <button
-                      onClick={handleDownload}
-                      className="flex items-center gap-2 px-6 py-3 bg-slate-700 text-slate-300 font-semibold rounded-full hover:bg-slate-600 transform transition-all duration-300 ease-in-out"
-                      title="Download audio as WAV file"
-                      aria-label="Download audio summary"
-                  >
-                      <DownloadIcon className="w-5 h-5" />
-                      <span>Download</span>
-                  </button>
-              )}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleCopy}
+                  disabled={isCopied}
+                  className="flex items-center gap-2 px-6 py-3 bg-slate-700 text-slate-300 font-semibold rounded-full hover:bg-slate-600 transform transition-all duration-300 ease-in-out disabled:opacity-75"
+                  title="Copy summary text to clipboard"
+                  aria-label="Copy summary text"
+                >
+                  {isCopied ? <CheckIcon className="w-5 h-5 text-green-400" /> : <CopyIcon className="w-5 h-5" />}
+                  <span>{isCopied ? 'Copied!' : 'Copy'}</span>
+                </button>
+                {audioData && (
+                    <button
+                        onClick={handleDownload}
+                        className="flex items-center gap-2 px-6 py-3 bg-slate-700 text-slate-300 font-semibold rounded-full hover:bg-slate-600 transform transition-all duration-300 ease-in-out"
+                        title="Download audio as WAV file"
+                        aria-label="Download audio summary"
+                    >
+                        <DownloadIcon className="w-5 h-5" />
+                        <span>Download</span>
+                    </button>
+                )}
+              </div>
             </div>
 
             <div>
